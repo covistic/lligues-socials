@@ -168,7 +168,15 @@
   td.pos-dj { color: var(--win); }
   td.neg-dj { color: var(--loss); }
   td:last-child, th:last-child { padding-right: 12px; }
-  .legend { font-size: .72rem; color: var(--muted); margin: 8px 4px 0; line-height: 1.5; }
+  .legend {
+    font-size: .75rem; color: var(--muted); margin: 10px 4px 0; line-height: 1.4;
+    display: grid; grid-template-columns: 1fr; gap: 2px;
+  }
+  .legend div { display: flex; gap: 4px; }
+  .legend dt { font-weight: 700; color: var(--text); min-width: 34px; }
+  .legend dd { margin: 0; }
+  @media (min-width: 480px) { .legend { grid-template-columns: 1fr 1fr; column-gap: 16px; } }
+  .legend-note { font-size: .75rem; color: var(--muted); margin: 8px 4px 0; line-height: 1.4; }
 
   /* Filtres */
   .filters { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
@@ -355,7 +363,19 @@
         <tbody id="standings"></tbody>
       </table>
     </div>
-    <p class="legend">PJ jugats · PG guanyats · PP perduts · PPe pendents · JF jocs a favor · JC jocs en contra · DJ diferència · MJF/MJC mitjana de jocs a favor/en contra per partit · Pts punts (2 per victòria, 0 per derrota). Desempat: diferència de jocs i, després, jocs a favor.</p>
+    <dl class="legend">
+      <div><dt>PJ:</dt><dd>Partits jugats</dd></div>
+      <div><dt>PG:</dt><dd>Partits guanyats</dd></div>
+      <div><dt>PP:</dt><dd>Partits perduts</dd></div>
+      <div><dt>PPe:</dt><dd>Partits pendents</dd></div>
+      <div><dt>JF:</dt><dd>Jocs a favor</dd></div>
+      <div><dt>JC:</dt><dd>Jocs en contra</dd></div>
+      <div><dt>DJ:</dt><dd>Diferència de jocs</dd></div>
+      <div><dt>MJF:</dt><dd>Mitjana de jocs a favor per partit</dd></div>
+      <div><dt>MJC:</dt><dd>Mitjana de jocs en contra per partit</dd></div>
+      <div><dt>Pts:</dt><dd>Punts (2 per victòria, 0 per derrota)</dd></div>
+    </dl>
+    <p class="legend-note">Ordre de la classificació: punts; en cas d'empat, diferència de jocs i, després, jocs a favor.</p>
   </section>
 
   <section>

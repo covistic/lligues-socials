@@ -153,6 +153,16 @@
   tr.p2 .pos { background: var(--silver); color: #fff; }
   tr.p3 .pos { background: var(--bronze); color: #fff; }
   td.pts { font-weight: 800; color: var(--text); font-size: 1rem; }
+  /* Columnes fixes: nom a l'esquerra, punts a la dreta */
+  th.name, td.name, th.pts, td.pts { z-index: 1; }
+  th.pts, td.pts {
+    position: sticky;
+    right: 0;
+    background: var(--card);
+    min-width: 46px;
+  }
+  .table-wrap.scrolls th.name, .table-wrap.scrolls td.name { box-shadow: 6px 0 6px -6px rgba(0,0,0,.25); }
+  .table-wrap.scrolls th.pts, .table-wrap.scrolls td.pts { box-shadow: -6px 0 6px -6px rgba(0,0,0,.25); }
   td.muted { color: var(--muted); }
   td.pos-dj { color: var(--win); }
   td.neg-dj { color: var(--loss); }
@@ -329,7 +339,7 @@
             <th title="Diferència de jocs">DJ</th>
             <th title="Mitjana de jocs a favor per partit">MJF</th>
             <th title="Mitjana de jocs en contra per partit">MJC</th>
-            <th title="Punts">Pts</th>
+            <th class="pts" title="Punts">Pts</th>
           </tr>
         </thead>
         <tbody id="standings"></tbody>
@@ -1002,6 +1012,12 @@ const SIMULATS = [];
   modal.addEventListener('click', e => { if (e.target === modal && M && !['saving', 'deleting'].includes(M.step)) closeModal(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && M && !['saving', 'deleting'].includes(M.step)) closeModal(); });
   document.getElementById('btn-entrar').addEventListener('click', () => openModal(freshEntry()));
+
+  // Ombra a les columnes fixes només quan la taula té scroll lateral
+  const wrap = document.querySelector('.table-wrap');
+  const checkScroll = () => wrap.classList.toggle('scrolls', wrap.scrollWidth > wrap.clientWidth + 1);
+  window.addEventListener('resize', checkScroll);
+  new MutationObserver(checkScroll).observe(document.getElementById('standings'), { childList: true });
 
   /* ---------- Inici ---------- */
   render();

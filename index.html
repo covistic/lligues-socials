@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lliga de Tennis Taula</title>
+<meta name="theme-color" content="#1d4ed8">
+<style>
+  :root {
+    --bg: #f4f6f5;
+    --card: #ffffff;
+    --text: #1b1f1d;
+    --muted: #66706b;
+    --line: #e3e8e5;
+    --accent: #0f7a4a;
+    --accent-soft: #e3f3ea;
+    --blue: #1d4ed8;
+    --blue-soft: #e8eefc;
+    --win: #0f7a4a;
+    --loss: #b42318;
+    --gold: #c99a06;
+    --silver: #8a949b;
+    --bronze: #a8642b;
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101413;
+      --card: #191f1d;
+      --text: #e8ecea;
+      --muted: #94a09a;
+      --line: #2a3330;
+      --accent: #3ecf8e;
+      --accent-soft: #1c3329;
+      --blue: #6b93f5;
+      --blue-soft: #1c2742;
+      --win: #3ecf8e;
+      --loss: #f97066;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  body.locked { overflow: hidden; }
+  button { font: inherit; }
+  header {
+    background: #1d4ed8;
+    color: #fff;
+    text-align: center;
+    padding: calc(16px + env(safe-area-inset-top)) 16px 8px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  @media (prefers-color-scheme: dark) { header { background: #1e3a8a; } }
+  header h1 { margin: 0 0 12px; font-size: 1.25rem; font-weight: 700; letter-spacing: -.01em; }
+  .switch {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: rgba(0,0,0,.22);
+    border-radius: 999px;
+    padding: 4px;
+    margin: 0 auto;
+    max-width: 360px;
+  }
+  .switch .knob {
+    position: absolute;
+    top: 4px; bottom: 4px; left: 4px;
+    width: calc(50% - 4px);
+    background: #fff;
+    border-radius: 999px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.25);
+    transition: transform .22s ease;
+  }
+  .switch[data-lliga="dobles"] .knob { transform: translateX(100%); }
+  .tab {
+    position: relative;
+    z-index: 1;
+    background: transparent;
+    border: 0;
+    color: rgba(255,255,255,.85);
+    font-weight: 700;
+    padding: 9px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: color .22s ease;
+  }
+  .tab[aria-checked="true"] { color: #1d4ed8; }
+  @media (prefers-color-scheme: dark) { .tab[aria-checked="true"] { color: #1e3a8a; } }
+  .btn-entrar {
+    margin-top: 10px;
+    background: transparent;
+    color: #fff;
+    border: 1.5px solid rgba(255,255,255,.75);
+    border-radius: 999px;
+    padding: 7px 18px;
+    font-weight: 700;
+    font-size: .9rem;
+    cursor: pointer;
+  }
+  .btn-entrar:active { background: rgba(255,255,255,.15); }
+  main { max-width: 760px; margin: 0 auto; padding: 16px 12px calc(32px + env(safe-area-inset-bottom)); }
+  section { margin-bottom: 24px; }
+  h2 {
+    font-size: .8rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--muted);
+    margin: 0 4px 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  h2 small { text-transform: none; letter-spacing: 0; font-weight: 500; }
+  .card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--line); overflow: hidden; }
+  .banner { border-radius: 10px; padding: 10px 12px; font-size: .82rem; margin-bottom: 12px; }
+  .banner:empty { display: none; }
+  .banner.warn { background: #fff4e5; color: #8a4b00; border: 1px solid #f5c37a; }
+  .banner.info { background: var(--blue-soft); color: var(--blue); border: 1px solid transparent; }
+  @media (prefers-color-scheme: dark) { .banner.warn { background: #33240c; color: #f5c37a; border-color: #6b4a12; } }
+
+  /* Classificació */
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
+  th, td { padding: 10px 6px; text-align: center; white-space: nowrap; }
+  th { font-size: .72rem; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--line); }
+  tbody tr + tr td { border-top: 1px solid var(--line); }
+  th.name, td.name {
+    text-align: left;
+    position: sticky;
+    left: 0;
+    background: var(--card);
+    padding-left: 12px;
+    min-width: 150px;
+    max-width: 190px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  td.name { font-weight: 600; }
+  .pos {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; border-radius: 50%;
+    font-size: .75rem; font-weight: 700; margin-right: 8px;
+    background: var(--line); color: var(--text);
+  }
+  tr.p1 .pos { background: var(--gold); color: #fff; }
+  tr.p2 .pos { background: var(--silver); color: #fff; }
+  tr.p3 .pos { background: var(--bronze); color: #fff; }
+  td.pts { font-weight: 800; color: var(--text); font-size: 1rem; }
+  td.muted { color: var(--muted); }
+  td.pos-dj { color: var(--win); }
+  td.neg-dj { color: var(--loss); }
+  td:last-child, th:last-child { padding-right: 12px; }
+  .legend { font-size: .72rem; color: var(--muted); margin: 8px 4px 0; line-height: 1.5; }
+
+  /* Filtres */
+  .filters { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+  select, input[type="date"], input[type="password"], .pwd-wrap input {
+    width: 100%;
+    font: inherit;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--text);
+  }
+  .seg { display: flex; background: var(--line); border-radius: 10px; padding: 3px; }
+  .seg button {
+    flex: 1; border: 0; background: transparent; font-size: .85rem;
+    padding: 7px 4px; border-radius: 8px; color: var(--muted); cursor: pointer; font-weight: 600;
+  }
+  .seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+
+  /* Partits */
+  .matches { list-style: none; margin: 0; padding: 0; }
+  .match { padding: 12px; font-size: .92rem; }
+  .match + .match { border-top: 1px solid var(--line); }
+  .match .row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+  .match .a { text-align: right; }
+  .match .b { text-align: left; }
+  .match .winner { font-weight: 700; }
+  .match .loser { color: var(--muted); }
+  .score {
+    min-width: 64px; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums;
+    background: #e2e8f0; color: #000; border-radius: 8px; padding: 4px 8px;
+  }
+  .score.pending { background: transparent; color: var(--muted); font-weight: 500; font-size: .8rem; border: 1px dashed var(--line); }
+  .meta {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    margin-top: 6px; font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums;
+  }
+  .btn-edit {
+    border: 0; background: transparent; color: var(--blue); font-size: .75rem; font-weight: 700;
+    padding: 2px 4px; cursor: pointer;
+  }
+  .empty { padding: 24px 12px; text-align: center; color: var(--muted); font-size: .9rem; }
+
+  /* Modal */
+  .backdrop {
+    position: fixed; inset: 0; background: rgba(10,15,30,.5); z-index: 50;
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .backdrop.open { display: flex; }
+  .sheet {
+    background: var(--card); width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto;
+    border-radius: 18px 18px 0 0; padding: 8px 16px calc(20px + env(safe-area-inset-bottom));
+    animation: up .22s ease;
+  }
+  @keyframes up { from { transform: translateY(40px); opacity: 0; } }
+  @media (min-width: 640px) {
+    .backdrop { align-items: center; }
+    .sheet { border-radius: 18px; }
+  }
+  .sheet-head { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; min-height: 48px; }
+  .sheet-head h3 { margin: 0; text-align: center; font-size: 1.05rem; }
+  .icon-btn { border: 0; background: transparent; font-size: 1.4rem; line-height: 1; color: var(--muted); cursor: pointer; width: 40px; height: 40px; border-radius: 50%; }
+  .icon-btn:hover { background: var(--line); }
+  .steps { text-align: center; font-size: .75rem; color: var(--muted); margin: -4px 0 14px; }
+  .label { font-size: .8rem; color: var(--muted); font-weight: 600; margin: 0 0 6px; }
+  .choices { display: grid; gap: 8px; }
+  .choices.two { grid-template-columns: 1fr 1fr; }
+  .choice {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    width: 100%; text-align: left; border: 1px solid var(--line); background: var(--card); color: var(--text);
+    border-radius: 12px; padding: 13px 14px; font-weight: 600; cursor: pointer;
+  }
+  .choice:active, .choice:hover { border-color: var(--blue); background: var(--blue-soft); }
+  .choice small { color: var(--muted); font-weight: 500; font-size: .78rem; white-space: nowrap; }
+  .choice.big { flex-direction: column; justify-content: center; padding: 22px 10px; font-size: 1.05rem; text-align: center; }
+  .btn {
+    display: block; width: 100%; border: 0; border-radius: 12px; padding: 14px; font-weight: 700;
+    cursor: pointer; background: var(--blue); color: #fff; font-size: 1rem;
+  }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn.secondary { background: var(--line); color: var(--text); }
+  .btn.danger { background: var(--loss); color: #fff; }
+  .btn.danger-outline { background: transparent; color: var(--loss); border: 1.5px solid var(--loss); margin-top: 10px; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+  .pwd-wrap { position: relative; }
+  .pwd-wrap input { padding-right: 48px; }
+  .eye {
+    position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+    width: 40px; height: 40px; border: 0; background: transparent; color: var(--muted);
+    display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 8px;
+  }
+  .eye:hover { color: var(--text); }
+  .err { color: var(--loss); font-size: .82rem; margin: 8px 0 0; min-height: 1em; }
+  .vs { text-align: center; font-weight: 700; margin-bottom: 14px; line-height: 1.4; }
+  .vs span { color: var(--muted); font-weight: 500; margin: 0 6px; }
+  .games { display: grid; gap: 6px; margin: 14px 0 6px; }
+  .game {
+    display: grid; grid-template-columns: 56px 1fr 16px 1fr; align-items: center; gap: 6px;
+    padding: 6px 8px; border-radius: 10px; border: 1px solid transparent;
+  }
+  .game.bad { border-color: var(--loss); }
+  .game.off { opacity: .35; }
+  .game .gl { font-size: .8rem; color: var(--muted); font-weight: 600; }
+  .game .dash { text-align: center; color: var(--muted); }
+  .game input {
+    width: 100%; font: inherit; font-size: 1.1rem; text-align: center; padding: 10px 4px;
+    border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text);
+    font-variant-numeric: tabular-nums; -moz-appearance: textfield;
+  }
+  .game input::-webkit-outer-spin-button, .game input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .game input.w { border-color: var(--win); font-weight: 700; }
+  .games-head { display: grid; grid-template-columns: 56px 1fr 16px 1fr; gap: 6px; padding: 0 8px; font-size: .75rem; color: var(--muted); font-weight: 600; }
+  .games-head span { text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .live { text-align: center; font-size: .9rem; margin: 10px 0; color: var(--muted); }
+  .live b { color: var(--text); font-size: 1.1rem; }
+  .review { border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .review dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; margin: 0; font-size: .92rem; }
+  .review dt { color: var(--muted); }
+  .review dd { margin: 0; font-weight: 600; }
+  .big-score { text-align: center; font-size: 2rem; font-weight: 800; margin: 4px 0 12px; font-variant-numeric: tabular-nums; }
+  .done { text-align: center; padding: 10px 0; }
+  .done .tick {
+    width: 64px; height: 64px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 2rem; margin-bottom: 8px;
+  }
+  .spinner {
+    width: 36px; height: 36px; border: 4px solid var(--line); border-top-color: var(--blue);
+    border-radius: 50%; animation: spin 1s linear infinite; margin: 30px auto 12px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (min-width: 640px) {
+    header h1 { font-size: 1.5rem; }
+    .filters { flex-direction: row; }
+    .filters select { flex: 1; }
+    .filters .seg { flex: 1; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏓 Lliga de Tennis Taula</h1>
+  <div class="switch" id="switch" role="radiogroup" aria-label="Lliga" data-lliga="individual">
+    <span class="knob" aria-hidden="true"></span>
+    <button class="tab" role="radio" data-lliga="individual" aria-checked="true">🧍🏻 Individuals</button>
+    <button class="tab" role="radio" data-lliga="dobles" aria-checked="false">👩🏽‍🤝‍👨🏻 Dobles</button>
+  </div>
+  <button class="btn-entrar" id="btn-entrar">＋ Entra partit</button>
+</header>
+
+<main>
+  <div class="banner info" id="info"></div>
+  <div class="banner warn" id="warn"></div>
+
+  <section>
+    <h2>Classificació <small id="progress"></small></h2>
+    <div class="card table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="name" id="name-col">Jugador</th>
+            <th title="Partits jugats">PJ</th>
+            <th title="Partits guanyats">PG</th>
+            <th title="Partits perduts">PP</th>
+            <th title="Partits pendents">PPe</th>
+            <th title="Jocs a favor">JF</th>
+            <th title="Jocs en contra">JC</th>
+            <th title="Diferència de jocs">DJ</th>
+            <th title="Mitjana de jocs a favor per partit">MJF</th>
+            <th title="Mitjana de jocs en contra per partit">MJC</th>
+            <th title="Punts">Pts</th>
+          </tr>
+        </thead>
+        <tbody id="standings"></tbody>
+      </table>
+    </div>
+    <p class="legend">PJ jugats · PG guanyats · PP perduts · PPe pendents · JF jocs a favor · JC jocs en contra · DJ diferència · MJF/MJC mitjana de jocs a favor/en contra per partit · Pts punts (2 per victòria, 0 per derrota). Desempat: diferència de jocs i, després, jocs a favor.</p>
+  </section>
+
+  <section>
+    <h2>Partits <small id="count"></small></h2>
+    <div class="filters">
+      <select id="who" aria-label="Filtra per jugador"></select>
+      <div class="seg" role="group" aria-label="Estat">
+        <button data-estat="tots" aria-pressed="true">Tots</button>
+        <button data-estat="jugats" aria-pressed="false">Jugats</button>
+        <button data-estat="pendents" aria-pressed="false">Pendents</button>
+      </div>
+    </div>
+    <div class="card">
+      <ul class="matches" id="matches"></ul>
+    </div>
+  </section>
+</main>
+
+<div class="backdrop" id="modal" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="m-title">
+    <div class="sheet-head">
+      <button class="icon-btn" id="m-back" aria-label="Enrere">‹</button>
+      <h3 id="m-title"></h3>
+      <button class="icon-btn" id="m-close" aria-label="Tanca">×</button>
+    </div>
+    <div id="m-body"></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   CONFIGURACIÓ
+   API_URL: URL de l'aplicació web de Google Apps Script (acaba en /exec).
+   Si és buida, la pàgina funciona en MODE PROVA: els partits es guarden
+   només en aquest navegador.
+   ============================================================ */
+const CONFIG = {
+  API_URL: 'https://script.google.com/macros/s/AKfycbxutC1juu0RobXYR4h5UFF6bfvf1Z9pzs5z3AARiFARge_rC8Q5h02n0g5duCEIH7Q6/exec'
+};
+
+/* Jugadors i parelles de cada lliga */
+const JUGADORS = {
+  "individual": [
+    "Marta",
+    "Josep Lluís Cirella",
+    "Kim",
+    "Montse",
+    "Joan Carles",
+    "Alícia",
+    "Manel",
+    "Gamel",
+    "Jordi Oller",
+    "Josep Font",
+    "Xavi Fonollosa",
+    "Anton",
+    "Xavi Casademont",
+    "Gemma",
+    "Eloi",
+    "Àngel",
+    "Guillem"
+  ],
+  "dobles": [
+    "Sergei / Josep Font",
+    "Montse / Xavi Casademont",
+    "Alícia / Manel",
+    "Àngel / Eloi",
+    "Kim / Francesc",
+    "Jordi Oller / Joan Carles",
+    "Gamel / Xavi Fonollosa",
+    "Gemma / Anton"
+  ]
+};
+
+/* Partits simulats, només per al mode prova */
+const SIMULATS = [];
+
+(function () {
+  const PUNTS_VICTORIA = 2, PUNTS_DERROTA = 0, JOCS_PER_GUANYAR = 3, MAX_JOCS = 5;
+  const DEMO_PWD_HASH = 'a0ac924d7172c7a409e8c527bdc36ce490927594e08a24754cf7a1414651fe11';
+  const LS_PWD = 'lliga_tt_pwd', LS_DEMO = 'lliga_tt_demo_partits';
+  const DEMO = !CONFIG.API_URL;
+  const coll = new Intl.Collator('ca');
+  const key = (lliga, a, b) => lliga + '|' + [a, b].sort(coll.compare).join('|');
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const avg = (n, d) => d ? (n / d).toLocaleString('ca', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '–';
+  const fmtDate = d => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
+  const today = () => { const t = new Date(); t.setMinutes(t.getMinutes() - t.getTimezoneOffset()); return t.toISOString().slice(0, 10); };
+  const ls = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+    del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+  // Contrasenya recordada (al dispositiu i, si el navegador no deixa desar, en memòria)
+  let memPwd = null;
+  const getPwd = () => memPwd || ls.get(LS_PWD);
+  const setPwd = v => { memPwd = v; ls.set(LS_PWD, v); };
+  const clearPwd = () => { memPwd = null; ls.del(LS_PWD); };
+
+  /* ---------- Regles d'un joc ---------- */
+  // Joc vàlid: a 11 amb 2 de diferència (11-9 o menys; si passa d'11, diferència exacta de 2)
+  function gameWinner(pa, pb) {
+    if (!Number.isInteger(pa) || !Number.isInteger(pb) || pa < 0 || pb < 0) return null;
+    const hi = Math.max(pa, pb), lo = Math.min(pa, pb);
+    if (hi < 11) return null;
+    if (hi === 11 && lo > 9) return null;
+    if (hi > 11 && lo !== hi - 2) return null;
+    return pa > pb ? 'a' : 'b';
+  }
+  // Resultat final d'una llista de jocs: { ja, jb, ok }
+  function scoreFromGames(jocs) {
+    let ja = 0, jb = 0, ok = jocs.length > 0;
+    for (const [pa, pb] of jocs) {
+      if (ja === JOCS_PER_GUANYAR || jb === JOCS_PER_GUANYAR) { ok = false; break; }
+      const w = gameWinner(pa, pb);
+      if (!w) { ok = false; break; }
+      w === 'a' ? ja++ : jb++;
+    }
+    if (ja !== JOCS_PER_GUANYAR && jb !== JOCS_PER_GUANYAR) ok = false;
+    return { ja, jb, ok };
+  }
+
+  /* ---------- Dades ---------- */
+  let PARTITS = [];          // { lliga, a, b, jocs: [[pa,pb],...], ja?, jb?, data }
+  let loadError = '';
+
+  async function api(body) {
+    const r = await fetch(CONFIG.API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },  // sense preflight CORS
+      body: JSON.stringify(body)
+    });
+    return r.json();
+  }
+
+  async function loadData() {
+    if (DEMO) {
+      const saved = ls.get(LS_DEMO);
+      PARTITS = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(SIMULATS));
+      return;
+    }
+    try {
+      const r = await fetch(CONFIG.API_URL + (CONFIG.API_URL.includes('?') ? '&' : '?') + 't=' + Date.now());
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.error || 'error');
+      PARTITS = j.partits || [];
+      loadError = '';
+    } catch (e) {
+      loadError = "No s'han pogut carregar els resultats. Torna-ho a provar d'aquí a una estona.";
+    }
+  }
+
+  async function savePartit(p, pwd) {
+    if (DEMO) {
+      const k = key(p.lliga, p.a, p.b);
+      PARTITS = PARTITS.filter(x => key(x.lliga, x.a, x.b) !== k);
+      PARTITS.push(p);
+      ls.set(LS_DEMO, JSON.stringify(PARTITS));
+      await new Promise(r => setTimeout(r, 500));
+      return { ok: true };
+    }
+    return api({ action: 'save', pwd, partit: p });
+  }
+
+  async function deletePartit(p, pwd) {
+    if (DEMO) {
+      const k = key(p.lliga, p.a, p.b);
+      PARTITS = PARTITS.filter(x => key(x.lliga, x.a, x.b) !== k);
+      ls.set(LS_DEMO, JSON.stringify(PARTITS));
+      await new Promise(r => setTimeout(r, 500));
+      return { ok: true };
+    }
+    return api({ action: 'delete', pwd, partit: { lliga: p.lliga, a: p.a, b: p.b } });
+  }
+
+  async function sha256(t) {
+    const bytes = new TextEncoder().encode(t);
+    if (window.crypto && crypto.subtle) {
+      try {
+        const b = await crypto.subtle.digest('SHA-256', bytes);
+        return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+      } catch (e) { /* continua amb la versió JS */ }
+    }
+    return sha256js(bytes);
+  }
+  // SHA-256 en JS pur, per si el navegador no ofereix crypto.subtle (p. ex. pàgines sense https)
+  function sha256js(bytes) {
+    const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+    const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    const l = bytes.length, n = ((l + 9 + 63) >> 6) << 6;
+    const m = new Uint8Array(n); m.set(bytes); m[l] = 0x80;
+    const bits = l * 8; for (let i = 0; i < 4; i++) m[n - 1 - i] = (bits >>> (8 * i)) & 255;
+    const w = new Array(64), rot = (x, k) => (x >>> k) | (x << (32 - k));
+    for (let o = 0; o < n; o += 64) {
+      for (let i = 0; i < 16; i++) w[i] = (m[o+4*i] << 24) | (m[o+4*i+1] << 16) | (m[o+4*i+2] << 8) | m[o+4*i+3];
+      for (let i = 16; i < 64; i++) {
+        const s0 = rot(w[i-15],7) ^ rot(w[i-15],18) ^ (w[i-15] >>> 3), s1 = rot(w[i-2],17) ^ rot(w[i-2],19) ^ (w[i-2] >>> 10);
+        w[i] = (w[i-16] + s0 + w[i-7] + s1) | 0;
+      }
+      let [a,b,c,d,e,f,g,h] = H;
+      for (let i = 0; i < 64; i++) {
+        const t1 = (h + (rot(e,6) ^ rot(e,11) ^ rot(e,25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+        const t2 = ((rot(a,2) ^ rot(a,13) ^ rot(a,22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0]=(H[0]+a)|0; H[1]=(H[1]+b)|0; H[2]=(H[2]+c)|0; H[3]=(H[3]+d)|0; H[4]=(H[4]+e)|0; H[5]=(H[5]+f)|0; H[6]=(H[6]+g)|0; H[7]=(H[7]+h)|0;
+    }
+    return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+  }
+  async function checkPwd(pwd) {
+    if (DEMO) return (await sha256(pwd)) === DEMO_PWD_HASH;
+    const r = await api({ action: 'check', pwd });
+    return !!r.ok;
+  }
+
+  /* ---------- Càlculs de lliga ---------- */
+  function build(lliga) {
+    const jugadors = JUGADORS[lliga];
+    const warnings = [];
+    const results = new Map();
+    for (const p of PARTITS.filter(x => x.lliga === lliga)) {
+      const label = `${p.a} – ${p.b}`;
+      if (!jugadors.includes(p.a) || !jugadors.includes(p.b) || p.a === p.b) { warnings.push(`Partit amb noms desconeguts ignorat: ${label}`); continue; }
+      let ja, jb, jocs = p.jocs || [];
+      if (jocs.length) {
+        const s = scoreFromGames(jocs);
+        if (!s.ok) { warnings.push(`Partit amb jocs no vàlids ignorat: ${label}`); continue; }
+        ({ ja, jb } = s);
+      } else {
+        ja = p.ja; jb = p.jb;
+        const ok = Number.isInteger(ja) && Number.isInteger(jb) && Math.max(ja, jb) === JOCS_PER_GUANYAR && Math.min(ja, jb) >= 0 && Math.min(ja, jb) < JOCS_PER_GUANYAR;
+        if (!ok) { warnings.push(`Partit amb resultat no vàlid ignorat: ${label}`); continue; }
+      }
+      const k = key(lliga, p.a, p.b);
+      if (results.has(k)) { warnings.push(`Partit duplicat ignorat: ${label}`); continue; }
+      results.set(k, { a: p.a, b: p.b, ja, jb, jocs, data: p.data || '' });
+    }
+
+    const matches = [];
+    for (let i = 0; i < jugadors.length; i++)
+      for (let j = i + 1; j < jugadors.length; j++) {
+        const a = jugadors[i], b = jugadors[j];
+        const r = results.get(key(lliga, a, b));
+        if (!r) { matches.push({ a, b, ja: null, jb: null, jocs: [], data: '' }); continue; }
+        const same = r.a === a;
+        matches.push({
+          a, b,
+          ja: same ? r.ja : r.jb, jb: same ? r.jb : r.ja,
+          jocs: same ? r.jocs : r.jocs.map(([x, y]) => [y, x]),
+          data: r.data
+        });
+      }
+
+    const st = Object.fromEntries(jugadors.map(n => [n, { n, pj: 0, pg: 0, pp: 0, jf: 0, jc: 0, pts: 0 }]));
+    for (const m of matches) {
+      if (m.ja === null) continue;
+      const A = st[m.a], B = st[m.b];
+      A.pj++; B.pj++;
+      A.jf += m.ja; A.jc += m.jb; B.jf += m.jb; B.jc += m.ja;
+      if (m.ja > m.jb) { A.pg++; B.pp++; A.pts += PUNTS_VICTORIA; B.pts += PUNTS_DERROTA; }
+      else { B.pg++; A.pp++; B.pts += PUNTS_VICTORIA; A.pts += PUNTS_DERROTA; }
+    }
+    const total = jugadors.length - 1;
+    const standings = Object.values(st).map(s => ({ ...s, dj: s.jf - s.jc, pend: total - s.pj }))
+      .sort((x, y) => y.pts - x.pts || y.dj - x.dj || y.jf - x.jf || coll.compare(x.n, y.n));
+
+    return { jugadors, matches, standings, warnings };
+  }
+
+  /* ---------- Pàgina ---------- */
+  const state = { lliga: 'individual', who: '', estat: 'tots' };
+  let current = null;
+
+  function render() {
+    current = build(state.lliga);
+    const { jugadors, matches, standings, warnings } = current;
+    document.getElementById('info').textContent = DEMO
+      ? "Mode prova: els partits que entris es guarden només en aquest navegador."
+      : loadError;
+    document.getElementById('info').className = 'banner ' + (loadError ? 'warn' : 'info');
+    document.getElementById('warn').innerHTML = warnings.map(esc).join('<br>');
+    document.getElementById('name-col').textContent = state.lliga === 'dobles' ? 'Parella' : 'Jugador';
+
+    const played = matches.filter(m => m.ja !== null).length;
+    document.getElementById('progress').textContent = `${played} de ${matches.length} partits jugats`;
+
+    let pos = 0;
+    document.getElementById('standings').innerHTML = standings.map((s, i) => {
+      const prev = standings[i - 1];
+      if (!prev || prev.pts !== s.pts || prev.dj !== s.dj || prev.jf !== s.jf) pos = i + 1;
+      const djCls = s.dj > 0 ? 'pos-dj' : s.dj < 0 ? 'neg-dj' : '';
+      const medal = s.pj > 0 && pos <= 3 ? `p${pos}` : '';
+      return `<tr class="${medal}">
+        <td class="name" title="${esc(s.n)}"><span class="pos">${pos}</span>${esc(s.n)}</td>
+        <td>${s.pj}</td><td>${s.pg}</td><td>${s.pp}</td><td class="muted">${s.pend}</td><td>${s.jf}</td><td>${s.jc}</td>
+        <td class="${djCls}">${s.dj > 0 ? '+' : ''}${s.dj}</td>
+        <td>${avg(s.jf, s.pj)}</td><td>${avg(s.jc, s.pj)}</td><td class="pts">${s.pts}</td></tr>`;
+    }).join('');
+
+    const sel = document.getElementById('who');
+    if (!jugadors.includes(state.who)) state.who = '';
+    sel.innerHTML = `<option value="">${state.lliga === 'dobles' ? 'Totes les parelles' : 'Tots els jugadors'}</option>` +
+      [...jugadors].sort(coll.compare).map(n => `<option value="${esc(n)}"${n === state.who ? ' selected' : ''}>${esc(n)}</option>`).join('');
+
+    let list = matches.map((m, idx) => ({ ...m, idx }))
+      .filter(m => !state.who || m.a === state.who || m.b === state.who);
+    if (state.estat === 'jugats') list = list.filter(m => m.ja !== null);
+    if (state.estat === 'pendents') list = list.filter(m => m.ja === null);
+    list.sort((x, y) => (x.ja === null) - (y.ja === null) || (y.data || '').localeCompare(x.data || ''));
+
+    const canEdit = !!getPwd();
+    document.getElementById('count').textContent = `${list.length}`;
+    document.getElementById('matches').innerHTML = list.length ? list.map(m => {
+      if (m.ja === null)
+        return `<li class="match"><div class="row"><span class="a">${esc(m.a)}</span><span class="score pending">pendent</span><span class="b">${esc(m.b)}</span></div></li>`;
+      const aw = m.ja > m.jb;
+      const jocsTxt = m.jocs.length ? m.jocs.map(([x, y]) => `${x}-${y}`).join(' · ') : '';
+      const dataTxt = fmtDate(m.data);
+      return `<li class="match">
+        <div class="row">
+          <span class="a ${aw ? 'winner' : 'loser'}">${esc(m.a)}</span>
+          <span class="score">${m.ja} – ${m.jb}</span>
+          <span class="b ${aw ? 'loser' : 'winner'}">${esc(m.b)}</span>
+        </div>
+        <div class="meta">
+          ${jocsTxt ? `<span class="jocs">${esc(jocsTxt)}</span>` : ''}
+          ${dataTxt ? `<span class="data">${esc(dataTxt)}</span>` : ''}
+          ${canEdit ? `<button class="btn-edit" data-edit="${m.idx}">✎ Edita</button>` : ''}
+        </div>
+      </li>`;
+    }).join('') : `<li class="empty">No hi ha partits amb aquest filtre.</li>`;
+  }
+
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+    state.lliga = t.dataset.lliga;
+    document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-checked', x === t));
+    document.getElementById('switch').dataset.lliga = state.lliga;
+    render();
+  }));
+  document.getElementById('who').addEventListener('change', e => { state.who = e.target.value; render(); });
+  document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+    state.estat = b.dataset.estat;
+    document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    render();
+  }));
+  document.getElementById('matches').addEventListener('click', e => {
+    const b = e.target.closest('[data-edit]');
+    if (!b) return;
+    const m = current.matches[+b.dataset.edit];
+    const jocs = Array.from({ length: MAX_JOCS }, (_, i) => m.jocs[i] ? m.jocs[i].map(String) : ['', '']);
+    openModal({ mode: 'edit', lliga: state.lliga, a: m.a, b: m.b, jocs, data: m.data || today() });
+  });
+
+  /* ---------- Modal d'entrada ---------- */
+  const modal = document.getElementById('modal');
+  const mBody = document.getElementById('m-body');
+  const mTitle = document.getElementById('m-title');
+  const mBack = document.getElementById('m-back');
+  let M = null;   // estat del modal
+
+  function freshEntry() {
+    return { mode: 'new', lliga: state.lliga, a: null, b: null, jocs: Array.from({ length: MAX_JOCS }, () => ['', '']), data: today() };
+  }
+  function openModal(init) {
+    M = { ...init, step: null, err: '' };
+    M.after = M.mode === 'edit' ? 'form' : 'tipus';
+    go(getPwd() ? M.after : 'pwd');
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('locked');
+  }
+  function closeModal() {
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('locked');
+    M = null;
+  }
+  function go(step) { M.step = step; renderModal(); }
+
+  const EYE = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const EYE_OFF = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+
+  const BACK = { jugador: 'tipus', rival: 'jugador', form: 'rival', review: 'form' };
+  function backTarget() {
+    if (M.step === 'form' && M.mode === 'edit') return null;
+    return BACK[M.step] || null;
+  }
+
+  function pendingFor(lliga, name) {
+    const b = build(lliga);
+    return b.matches.filter(m => m.ja === null && (m.a === name || m.b === name)).map(m => m.a === name ? m.b : m.a);
+  }
+
+  function gamesState() {
+    // Estat dels jocs mentre s'omple el formulari
+    let ja = 0, jb = 0, decided = false;
+    const out = [];
+    let blocked = false;
+    for (let i = 0; i < MAX_JOCS; i++) {
+      const [sx, sy] = M.jocs[i];
+      const enabled = !blocked;
+      let w = null, bad = false;
+      if (enabled) {
+        if (sx !== '' && sy !== '') {
+          w = gameWinner(+sx, +sy);
+          bad = !w || !/^\d+$/.test(sx) || !/^\d+$/.test(sy);
+          if (bad) w = null;
+        }
+        if (w === 'a') ja++;
+        if (w === 'b') jb++;
+        if (!w) blocked = true;
+        if (ja === JOCS_PER_GUANYAR || jb === JOCS_PER_GUANYAR) { decided = true; blocked = true; }
+      }
+      out.push({ enabled, w, bad });
+    }
+    return { rows: out, ja, jb, decided };
+  }
+
+  function finalGames() {
+    const g = gamesState();
+    return M.jocs.filter((_, i) => g.rows[i].w).map(([x, y]) => [+x, +y]);
+  }
+
+  function renderModal() {
+    if (!M) return;
+    const t = backTarget();
+    mBack.style.visibility = t ? 'visible' : 'hidden';
+    const L = M.lliga === 'dobles' ? 'Dobles' : 'Individual';
+    const who = M.lliga === 'dobles' ? 'parella' : 'jugador';
+    let h = '';
+    switch (M.step) {
+      case 'pwd':
+        mTitle.textContent = 'Contrasenya';
+        h = `<p class="label">Cal la contrasenya per entrar o editar partits. Només es demana un cop en aquest dispositiu.</p>
+          <div id="f-pwd">
+            <div class="pwd-wrap">
+              <input type="password" id="pwd" placeholder="Contrasenya" autofocus>
+              <button type="button" class="eye" id="eye" aria-label="Mostra la contrasenya" aria-pressed="false">${EYE}</button>
+            </div>
+            <p class="err">${esc(M.err)}</p>
+            <button class="btn" type="button" data-act="pwd">Entra</button>
+          </div>`;
+        break;
+      case 'checking':
+      case 'saving':
+      case 'deleting':
+        mTitle.textContent = { saving: 'Guardant…', deleting: 'Eliminant…', checking: 'Comprovant…' }[M.step];
+        h = `<div class="spinner"></div>`;
+        break;
+      case 'tipus':
+        mTitle.textContent = 'Entra partit';
+        h = `<p class="steps">Pas 1 de 4</p><p class="label">Quin tipus de partit?</p>
+          <div class="choices two">
+            <button class="choice big" data-tipus="individual">🧍🏻 Individuals</button>
+            <button class="choice big" data-tipus="dobles">👩🏽‍🤝‍👨🏻 Dobles</button>
+          </div>`;
+        break;
+      case 'jugador': {
+        mTitle.textContent = L;
+        const items = [...JUGADORS[M.lliga]].sort(coll.compare)
+          .map(n => ({ n, p: pendingFor(M.lliga, n).length })).filter(x => x.p > 0);
+        h = `<p class="steps">Pas 2 de 4</p><p class="label">Tria ${who === 'parella' ? 'la parella' : 'el jugador'}</p>
+          <div class="choices">${items.map(x => `<button class="choice" data-a="${esc(x.n)}">${esc(x.n)}<small>${x.p} pendent${x.p > 1 ? 's' : ''}</small></button>`).join('')
+          || `<p class="empty">Tots els partits ja s'han jugat.</p>`}</div>`;
+        break;
+      }
+      case 'rival': {
+        mTitle.textContent = L;
+        const rivals = pendingFor(M.lliga, M.a).sort(coll.compare);
+        h = `<p class="steps">Pas 3 de 4</p><p class="label">Rival de ${esc(M.a)} (partits pendents)</p>
+          <div class="choices">${rivals.map(n => `<button class="choice" data-b="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
+        break;
+      }
+      case 'form':
+        mTitle.textContent = M.mode === 'edit' ? 'Edita partit' : L;
+        h = `${M.mode === 'new' ? '<p class="steps">Pas 4 de 4</p>' : ''}
+          <div class="vs">${esc(M.a)}<span>vs</span>${esc(M.b)}</div>
+          <p class="label">Data del partit</p>
+          <input type="date" id="f-data" value="${esc(M.data)}">
+          <div class="games">
+            <div class="games-head"><span></span><span title="${esc(M.a)}">${esc(M.a)}</span><span></span><span title="${esc(M.b)}">${esc(M.b)}</span></div>
+            ${M.jocs.map(([x, y], i) => `<div class="game" data-g="${i}">
+              <span class="gl">Joc ${i + 1}</span>
+              <input type="number" inputmode="numeric" min="0" max="99" data-g="${i}" data-s="0" value="${esc(x)}" aria-label="Joc ${i + 1}, ${esc(M.a)}">
+              <span class="dash">–</span>
+              <input type="number" inputmode="numeric" min="0" max="99" data-g="${i}" data-s="1" value="${esc(y)}" aria-label="Joc ${i + 1}, ${esc(M.b)}">
+            </div>`).join('')}
+          </div>
+          <p class="live" id="live"></p>
+          <p class="err" id="f-err"></p>
+          <button class="btn" id="btn-save" disabled>Guarda partit</button>
+          ${M.mode === 'edit' ? '<button class="btn danger-outline" data-act="del-ask">Elimina partit</button>' : ''}`;
+        break;
+      case 'review': {
+        mTitle.textContent = 'Revisa el partit';
+        const g = gamesState();
+        const jocs = finalGames();
+        h = `<div class="review">
+            <div class="vs">${esc(M.a)}<span>vs</span>${esc(M.b)}</div>
+            <div class="big-score">${g.ja} – ${g.jb}</div>
+            <dl>
+              <dt>Lliga</dt><dd>${L}</dd>
+              <dt>Guanyador</dt><dd>${esc(g.ja > g.jb ? M.a : M.b)}</dd>
+              <dt>Jocs</dt><dd>${jocs.map(([x, y]) => `${x}-${y}`).join(' · ')}</dd>
+              <dt>Data</dt><dd>${fmtDate(M.data)}</dd>
+            </dl>
+          </div>
+          <p class="err">${esc(M.err)}</p>
+          <div class="btn-row">
+            <button class="btn secondary" data-act="modify">Modifica</button>
+            <button class="btn" data-act="confirm">Valida i guarda</button>
+          </div>`;
+        break;
+      }
+      case 'confirm-del':
+        mTitle.textContent = 'Elimina partit';
+        h = `<div class="vs">${esc(M.a)}<span>vs</span>${esc(M.b)}</div>
+          <p class="label" style="text-align:center">Segur que vols eliminar aquest partit? Tornarà a quedar pendent.</p>
+          <p class="err">${esc(M.err)}</p>
+          <div class="btn-row">
+            <button class="btn secondary" data-act="del-cancel">Cancel·la</button>
+            <button class="btn danger" data-act="del-confirm">Elimina</button>
+          </div>`;
+        break;
+      case 'deleted':
+        mTitle.textContent = 'Fet';
+        h = `<div class="done"><div class="tick">✓</div>
+            <p><b>El partit s'ha eliminat.</b></p></div>
+          <button class="btn" data-act="no" style="margin-top:16px">Tanca</button>`;
+        break;
+      case 'done':
+        mTitle.textContent = 'Fet';
+        h = `<div class="done"><div class="tick">✓</div>
+            <p><b>El partit s'ha guardat.</b></p>
+            <p class="label">Vols entrar un partit nou?</p></div>
+          <div class="btn-row">
+            <button class="btn secondary" data-act="no">No</button>
+            <button class="btn" data-act="yes">Sí</button>
+          </div>`;
+        break;
+    }
+    mBody.innerHTML = h;
+    if (M.step === 'form') updateForm();
+    if (M.step === 'pwd') setTimeout(() => document.getElementById('pwd')?.focus(), 50);
+  }
+
+  function updateForm() {
+    const g = gamesState();
+    g.rows.forEach((r, i) => {
+      const row = mBody.querySelector(`.game[data-g="${i}"]`);
+      row.classList.toggle('off', !r.enabled);
+      row.classList.toggle('bad', r.bad);
+      row.querySelectorAll('input').forEach((inp, s) => {
+        inp.disabled = !r.enabled;
+        inp.classList.toggle('w', (r.w === 'a' && s === 0) || (r.w === 'b' && s === 1));
+      });
+    });
+    const bad = g.rows.find(r => r.bad);
+    document.getElementById('f-err').textContent = bad
+      ? 'Marcador no vàlid: els jocs són a 11 punts amb 2 de diferència (11-9, 12-10, 13-11…).' : '';
+    document.getElementById('live').innerHTML = `Resultat: <b>${g.ja} – ${g.jb}</b>${g.decided ? '' : ' <span>(el partit acaba quan algú arriba a 3 jocs)</span>'}`;
+    document.getElementById('btn-save').disabled = !(g.decided && M.data);
+  }
+
+  mBody.addEventListener('input', e => {
+    if (!M || M.step !== 'form') return;
+    if (e.target.id === 'f-data') { M.data = e.target.value; updateForm(); return; }
+    const i = e.target.dataset.g, s = e.target.dataset.s;
+    if (i === undefined) return;
+    M.jocs[+i][+s] = e.target.value.trim();
+    updateForm();
+  });
+
+  async function submitPwd() {
+    if (!M || M.step !== 'pwd') return;
+    const pwd = document.getElementById('pwd').value.trim();
+    if (!pwd) return;
+    M.err = ''; go('checking');
+    let ok = false;
+    try { ok = await checkPwd(pwd); } catch (err) { M.err = "No s'ha pogut comprovar. Revisa la connexió."; go('pwd'); return; }
+    if (!ok) { M.err = 'Contrasenya incorrecta.'; go('pwd'); return; }
+    setPwd(pwd);
+    render();
+    M.err = '';
+    go(M.after);
+  }
+  mBody.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.id === 'pwd') { e.preventDefault(); submitPwd(); }
+  });
+
+  mBody.addEventListener('click', async e => {
+    const el = e.target.closest('button');
+    if (!el || !M) return;
+    if (el.dataset.act === 'pwd') { submitPwd(); return; }
+    if (el.id === 'eye') {
+      const inp = document.getElementById('pwd');
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      el.innerHTML = show ? EYE_OFF : EYE;
+      el.setAttribute('aria-pressed', show);
+      el.setAttribute('aria-label', show ? 'Amaga la contrasenya' : 'Mostra la contrasenya');
+      inp.focus();
+      return;
+    }
+    if (el.dataset.tipus) { M.lliga = el.dataset.tipus; M.a = M.b = null; go('jugador'); return; }
+    if (el.dataset.a) { M.a = el.dataset.a; M.b = null; go('rival'); return; }
+    if (el.dataset.b) {
+      M.b = el.dataset.b;
+      M.jocs = Array.from({ length: MAX_JOCS }, () => ['', '']);
+      go('form'); return;
+    }
+    if (el.id === 'btn-save') { M.err = ''; go('review'); return; }
+    const act = el.dataset.act;
+    if (act === 'modify') { M.err = ''; go('form'); return; }
+    if (act === 'confirm') {
+      const p = { lliga: M.lliga, a: M.a, b: M.b, jocs: finalGames(), data: M.data };
+      go('saving');
+      let r;
+      try { r = await savePartit(p, getPwd()); }
+      catch (err) { r = { ok: false, error: "No s'ha pogut guardar. Revisa la connexió i torna-ho a provar." }; }
+      if (r && r.ok) {
+        if (!DEMO) {
+          const k = key(p.lliga, p.a, p.b);
+          PARTITS = PARTITS.filter(x => key(x.lliga, x.a, x.b) !== k).concat([p]);
+        }
+        render();
+        if (!DEMO) loadData().then(render);
+        M.err = ''; go('done');
+      } else if (r && r.error === 'pwd') {
+        clearPwd(); render(); M.after = 'review'; M.err = 'La contrasenya ja no és vàlida.'; go('pwd');
+      } else {
+        M.err = (r && r.error) || "No s'ha pogut guardar."; go('review');
+      }
+      return;
+    }
+    if (act === 'del-ask') { M.err = ''; go('confirm-del'); return; }
+    if (act === 'del-cancel') { M.err = ''; go('form'); return; }
+    if (act === 'del-confirm') {
+      const p = { lliga: M.lliga, a: M.a, b: M.b };
+      go('deleting');
+      let r;
+      try { r = await deletePartit(p, getPwd()); }
+      catch (err) { r = { ok: false, error: "No s'ha pogut eliminar. Revisa la connexió i torna-ho a provar." }; }
+      if (r && r.ok) {
+        if (!DEMO) {
+          const k = key(p.lliga, p.a, p.b);
+          PARTITS = PARTITS.filter(x => key(x.lliga, x.a, x.b) !== k);
+          loadData().then(render);
+        }
+        render();
+        M.err = ''; go('deleted');
+      } else if (r && r.error === 'pwd') {
+        clearPwd(); render(); M.after = 'confirm-del'; M.err = 'La contrasenya ja no és vàlida.'; go('pwd');
+      } else {
+        M.err = (r && r.error) || "No s'ha pogut eliminar."; go('confirm-del');
+      }
+      return;
+    }
+    if (act === 'yes') { const keep = M.lliga; Object.assign(M, freshEntry(), { lliga: keep, err: '' }); go('tipus'); return; }
+    if (act === 'no') { closeModal(); return; }
+  });
+
+  mBack.addEventListener('click', () => { const t = backTarget(); if (t) { M.err = ''; go(t); } });
+  document.getElementById('m-close').addEventListener('click', closeModal);
+  modal.addEventListener('click', e => { if (e.target === modal && M && !['saving', 'deleting'].includes(M.step)) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && M && !['saving', 'deleting'].includes(M.step)) closeModal(); });
+  document.getElementById('btn-entrar').addEventListener('click', () => openModal(freshEntry()));
+
+  /* ---------- Inici ---------- */
+  render();
+  loadData().then(render);
+})();
+</script>
+</body>
+</html>
